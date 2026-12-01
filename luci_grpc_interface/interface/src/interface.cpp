@@ -191,8 +191,10 @@ void Interface::processAhrsData()
         geometry_msgs::msg::TwistWithCovariance odomTwistCovariance;
         geometry_msgs::msg::Twist odomTwist;
         geometry_msgs::msg::Vector3 linearVelocity;
-        linearVelocity.x = ahrsData.linear_velocity_x;
-        linearVelocity.y = ahrsData.linear_velocity_y;
+        // The gRPC AHRS data is in the LUCI frame (x right, y forward, z up).
+        // Convert to ROS axes (REP-103: x forward, y left, z up).
+        linearVelocity.x = ahrsData.linear_velocity_y;
+        linearVelocity.y = -ahrsData.linear_velocity_x;
         linearVelocity.z = ahrsData.linear_velocity_z;
         odomTwist.linear = linearVelocity;
         geometry_msgs::msg::Vector3 angularVelocity;
