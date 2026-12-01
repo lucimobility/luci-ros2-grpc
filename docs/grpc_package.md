@@ -42,7 +42,7 @@ There are 4 ROS services set up for the user. They can be used to set and remove
 |yes|luci/enable_radar_filter|service|std_srvs::srvs::Empty|Enable the radar filters to match luci streams|
 |yes|luci/remote_joystick|subscription|luci_messages::msg::LuciJoystick|Remote joystick values used to drive the chair (front_back:xxx, left_right: xxx, joystick_zone: y, input_source: z). xxx range: [-100, 100], y range: [1, 8], input_source: [0, 5]. **Note:** Publishing to this topic should be faster than 10Hz, or else chair will engage and disengage brakes constantly|
 |yes|luci/joystick_position|publisher|luci_messages::msg::LuciJoystick|Joystick values of the chair (front_back:xxx, left_right: xxx, joystick_zone: y, input_source: z). xxx range: [-100, 100], y range: [1, 8], input_source: [0, 5]|
-|partially|luci/odom|publisher|nav_msgs::msg::Odometry|AHRS odom reading|
+|partially|luci/odom|publisher|nav_msgs::msg::Odometry|Speed (`linear`, ROS axes) and turn rate (`angular.z`). `angular.x` and `angular.y` are raw gyro values, not converted to ROS axes. No pose: use `/encoder/odom` for position. Covariance not provided. **Changed in 3.1.0:** forward speed is `linear.x` (was `linear.y` in earlier versions)|
 |yes|luci/imu|publisher|luci_messages::msg::LuciImu|Raw IMU data from the LUCI system|
 |yes|luci/ultrasonic_points|publisher|sensor_msgs::msg::PointCloud2|Ultrasonic pointcloud|
 |yes|luci/radar_points|publisher|sensor_msgs::msg::PointCloud2|Radar pointcloud|
@@ -51,7 +51,7 @@ There are 4 ROS services set up for the user. They can be used to set and remove
 |yes|luci/dropoff_points|publisher|sensor_msgs::msg::PointCloud2|Dropoff points extracted from camera points|
 |yes|luci/scaling|publisher|luci_messages::msg::LuciScaling|Scaling percentage of each zone LUCI sees. [0, 1] output for each zone (percentage scaling)|
 |yes|luci/joystick_scaling|publisher|luci_messages::msg::LuciJoystick|Scaled final Joystick values of the chair including the scaling applied|
-|yes|luci/encoder|publisher|luci_messages::msg::LuciEncoders|Raw Encoder data from the LUCI system|
+|yes|luci/encoders|publisher|luci_messages::msg::LuciEncoders|Raw Encoder data from the LUCI system|
 |yes|luci/chair_profile|publisher|std_msgs::msg::Int32|Streams wheelchair drive profile. Only streams when new data is available|
 |yes|luci/speed_setting|publisher|std_msgs::msg::Int32|Streams wheelchair drive speed. Only streams when new data is available|
 |yes|luci/override_button_data|publisher|std_msgs::msg::Int32|Streams whether the override button is pressed or released (pressed: 0, released: 1). Only streams when new data is available|
