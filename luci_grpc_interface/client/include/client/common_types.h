@@ -141,12 +141,18 @@ struct AhrsInfo
     float angular_velocity_x;
     float angular_velocity_y;
     float angular_velocity_z;
+    float pose_x;
+    float pose_y;
+    float pose_yaw;
+    bool pose_valid;
 
     inline AhrsInfo(float linear_velocity_x, float linear_velocity_y, float linear_velocity_z,
-                    float angular_velocity_x, float angular_velocity_y, float angular_velocity_z)
+                    float angular_velocity_x, float angular_velocity_y, float angular_velocity_z,
+                    float pose_x, float pose_y, float pose_yaw, bool pose_valid)
         : linear_velocity_x(linear_velocity_x), linear_velocity_y(linear_velocity_y),
           linear_velocity_z(linear_velocity_z), angular_velocity_x(angular_velocity_x),
-          angular_velocity_y(angular_velocity_y), angular_velocity_z(angular_velocity_z)
+          angular_velocity_y(angular_velocity_y), angular_velocity_z(angular_velocity_z),
+          pose_x(pose_x), pose_y(pose_y), pose_yaw(pose_yaw), pose_valid(pose_valid)
     {
     }
 };
