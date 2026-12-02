@@ -597,7 +597,9 @@ void ClientGuide::readAhrsData() const
     {
         AhrsInfo ahrsInfo(response.linear_velocity().x(), response.linear_velocity().y(),
                           response.linear_velocity().z(), response.angular_velocity().x(),
-                          response.angular_velocity().y(), response.angular_velocity().z());
+                          response.angular_velocity().y(), response.angular_velocity().z(),
+                          response.pose_x(), response.pose_y(), response.pose_yaw(),
+                          response.pose_valid());
 
         this->ahrsDataBuff->push(ahrsInfo);
     }

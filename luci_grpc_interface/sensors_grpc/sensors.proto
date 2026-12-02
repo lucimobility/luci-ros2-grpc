@@ -259,6 +259,14 @@ message AhrsData {
   Vec3 angular_acceleration = 4;
   Vec3 orientation = 5;
   google.protobuf.Timestamp timestamp = 6;
+  // Pose in the LUCI start frame: x to the right, y forward, in metres.
+  // Zero when luci-sensors starts.
+  float pose_x = 7;
+  float pose_y = 8;
+  // Yaw in radians, counter-clockwise positive, relative to the start heading.
+  float pose_yaw = 9;
+  // False while the pose is not available (waiting for IMU heading or encoder data).
+  bool pose_valid = 10;
 }
 
 message IrIntrinsics {

@@ -20,6 +20,8 @@
 
 #include "grpc_interface/interface.h"
 
+#include <cmath>
+
 void Interface::processCameraData()
 {
     // Wait on new camera data from gRPC and then send out converted ROS2 message
@@ -178,15 +180,32 @@ void Interface::processAhrsData()
     {
         auto ahrsData = this->ahrsInfoDataBuff->waitNext();
 
+        // The pose is not available until luci-sensors has an IMU heading and encoder data
+        if (!ahrsData.pose_valid)
+        {
+            RCLCPP_WARN_THROTTLE(rclcpp::get_logger("luci_interface"), *this->get_clock(), 5000,
+                                 "AHRS pose is not valid, not publishing /luci/odom");
+            continue;
+        }
+
         nav_msgs::msg::Odometry rosOdomMsg;
         // Header
         std_msgs::msg::Header odomHeader;
-        odomHeader.frame_id = "base_link";
+        odomHeader.frame_id = "odom";
         odomHeader.stamp = this->get_clock()->now();
 
         rosOdomMsg.header = odomHeader;
         // Child frame
         rosOdomMsg.child_frame_id = "base_link";
+        // Pose, converted from the LUCI start frame (x right, y forward) to ROS axes
+        rosOdomMsg.pose.pose.position.x = ahrsData.pose_y;
+        rosOdomMsg.pose.pose.position.y = -ahrsData.pose_x;
+        rosOdomMsg.pose.pose.position.z = 0.0;
+        // Yaw is counter-clockwise positive in both frames
+        rosOdomMsg.pose.pose.orientation.x = 0.0;
+        rosOdomMsg.pose.pose.orientation.y = 0.0;
+        rosOdomMsg.pose.pose.orientation.z = std::sin(ahrsData.pose_yaw / 2.0);
+        rosOdomMsg.pose.pose.orientation.w = std::cos(ahrsData.pose_yaw / 2.0);
         // Twist with Covariance
         geometry_msgs::msg::TwistWithCovariance odomTwistCovariance;
         geometry_msgs::msg::Twist odomTwist;
