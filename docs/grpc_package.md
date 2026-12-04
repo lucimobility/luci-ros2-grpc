@@ -16,6 +16,8 @@ To run the node while streaming IR frames add the -f flag followed by the rate y
 
 Example of streaming at 5fps per camera `ros2 run luci_grpc_interface grpc_interface_node -a <chairs-ip-address> -f 5`
 
+To also broadcast the `odom` to `base_link` transform on `/tf`, add the `--publish-odom-tf` flag. It is off by default.
+
 ## Running Modes
 
 There are 4 ROS services set up for the user. They can be used to set and remove two drive modes which are Autonomous Remote and Shared Remote.
@@ -34,12 +36,12 @@ There are 4 ROS services set up for the user. They can be used to set and remove
 
 |Implemented|Topics|ROS2 Type|Message Type|Description|
 |---------------------|----------------------|----------------------|----------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-|yes|luci/set_auto_remote_input|service|std_srvs::srvs::Empty|Sets the input source to the autonomous remote source for joystick commands|
-|yes|luci/remove_auto_remote_input|service|std_srvs::srvs::Empty|Removes the autonomous remote joystick input source and set it to default|
-|yes|luci/set_shared_remote_input|service|std_srvs::srvs::Empty|Sets the input source to the shared remote source for joystick commands|
-|yes|luci/remove_shared_remote_input|service|std_srvs::srvs::Empty|Removes the shared remote joystick input source and set it to default|
-|yes|luci/disable_radar_filter|service|std_srvs::srvs::Empty|Disable the radar filters for more points being streamed|
-|yes|luci/enable_radar_filter|service|std_srvs::srvs::Empty|Enable the radar filters to match luci streams|
+|yes|luci/set_auto_remote_input|service|std_srvs::srv::Empty|Sets the input source to the autonomous remote source for joystick commands|
+|yes|luci/remove_auto_remote_input|service|std_srvs::srv::Empty|Removes the autonomous remote joystick input source and set it to default|
+|yes|luci/set_shared_remote_input|service|std_srvs::srv::Empty|Sets the input source to the shared remote source for joystick commands|
+|yes|luci/remove_shared_remote_input|service|std_srvs::srv::Empty|Removes the shared remote joystick input source and set it to default|
+|yes|luci/disable_radar_filter|service|std_srvs::srv::Empty|Disable the radar filters for more points being streamed|
+|yes|luci/enable_radar_filter|service|std_srvs::srv::Empty|Enable the radar filters to match luci streams|
 |yes|luci/remote_joystick|subscription|luci_messages::msg::LuciJoystick|Remote joystick values used to drive the chair (front_back:xxx, left_right: xxx, joystick_zone: y, input_source: z). xxx range: [-100, 100], y range: [1, 8], input_source: [0, 5]. **Note:** Publishing to this topic should be faster than 10Hz, or else chair will engage and disengage brakes constantly|
 |yes|luci/joystick_position|publisher|luci_messages::msg::LuciJoystick|Joystick values of the chair (front_back:xxx, left_right: xxx, joystick_zone: y, input_source: z). xxx range: [-100, 100], y range: [1, 8], input_source: [0, 5]|
 |partially|luci/odom|publisher|nav_msgs::msg::Odometry|Pose, speed and turn rate in ROS axes. Pose (`pose.pose`) is relative to the odom frame (`odom`, child `base_link`) and starts at zero when luci-sensors starts. Not published until the pose is valid. The same pose can also be broadcast as the `odom` to `base_link` transform on `/tf`. This is off by default. Turn it on by starting the node with `--publish-odom-tf`, or while running with `ros2 param set /interface publish_odom_tf true`. `/luci/odom` and `/encoder/odom` both use the `odom` frame, but each starts at zero when its own source starts, so they do not share an origin. `linear` is speed, `angular.z` is turn rate. `angular.x` and `angular.y` are raw gyro values, not converted to ROS axes. Covariance not provided. **Changed in 3.1.0:** pose added, and forward speed is `linear.x` (was `linear.y`)|
