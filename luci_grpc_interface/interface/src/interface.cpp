@@ -225,6 +225,20 @@ void Interface::processAhrsData()
         rosOdomMsg.twist = odomTwistCovariance;
 
         this->odomPublisher->publish(rosOdomMsg);
+
+        // Broadcast the same pose as the odom to base_link transform so 3D viewers can place the
+        // chair. Off unless asked for, so it cannot clash with another publisher of this transform.
+        if (this->get_parameter("publish_odom_tf").as_bool())
+        {
+            geometry_msgs::msg::TransformStamped odomTransform;
+            odomTransform.header = rosOdomMsg.header;
+            odomTransform.child_frame_id = rosOdomMsg.child_frame_id;
+            odomTransform.transform.translation.x = rosOdomMsg.pose.pose.position.x;
+            odomTransform.transform.translation.y = rosOdomMsg.pose.pose.position.y;
+            odomTransform.transform.translation.z = rosOdomMsg.pose.pose.position.z;
+            odomTransform.transform.rotation = rosOdomMsg.pose.pose.orientation;
+            this->odomBroadcaster->sendTransform(odomTransform);
+        }
     }
 }
 

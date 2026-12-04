@@ -58,11 +58,17 @@ int main(int argc, char* argv[])
     TCLAP::ValueArg<std::string> logLevelArg("l", "log-level", "Logging level", false, "info",
                                              "string");
 
+    // Switch to broadcast the odom to base_link transform on /tf. Off by default so it cannot clash
+    // with another publisher of that transform.
+    TCLAP::SwitchArg odomTfArg("", "publish-odom-tf",
+                               "Broadcast the odom to base_link transform on /tf.", false);
+
     // Add the value arguments to the command line parser
     cmd.add(hostArg);
     cmd.add(portArg);
     cmd.add(rateArg);
     cmd.add(logLevelArg);
+    cmd.add(odomTfArg);
 
     // Parse the argv array.
     cmd.parse(argc, argv);
@@ -72,6 +78,7 @@ int main(int argc, char* argv[])
     port = portArg.getValue();
     logLevel = logLevelArg.getValue();
     int frameRate = rateArg.getValue();
+    bool publishOdomTf = odomTfArg.getValue();
 
     // Initialize ROS stack and executor, Note: all argument parsing is handled externally by tclap
     rclcpp::init(0, nullptr);
@@ -171,7 +178,7 @@ int main(int argc, char* argv[])
         ahrsInfoDataBuff, imuDataBuff, encoderDataBuff, irDataBuffLeft, irDataBuffRight,
         irDataBuffRear, depthDataBuffLeft, depthDataBuffRight, depthDataBuffRear, frameRate,
         chairProfileDataBuff, speedSettingDataBuff, overrideButtonDataBuff,
-        overrideButtonPressCountDataBuff);
+        overrideButtonPressCountDataBuff, publishOdomTf);
 
     executor.add_node(interface_node);
     RCLCPP_INFO(rclcpp::get_logger("luci_interface"), "Running ROS2 executor...");
