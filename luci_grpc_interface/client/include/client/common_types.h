@@ -141,12 +141,18 @@ struct AhrsInfo
     float angular_velocity_x;
     float angular_velocity_y;
     float angular_velocity_z;
+    float pose_x;
+    float pose_y;
+    float pose_yaw;
+    bool pose_valid;
 
     inline AhrsInfo(float linear_velocity_x, float linear_velocity_y, float linear_velocity_z,
-                    float angular_velocity_x, float angular_velocity_y, float angular_velocity_z)
+                    float angular_velocity_x, float angular_velocity_y, float angular_velocity_z,
+                    float pose_x, float pose_y, float pose_yaw, bool pose_valid)
         : linear_velocity_x(linear_velocity_x), linear_velocity_y(linear_velocity_y),
           linear_velocity_z(linear_velocity_z), angular_velocity_x(angular_velocity_x),
-          angular_velocity_y(angular_velocity_y), angular_velocity_z(angular_velocity_z)
+          angular_velocity_y(angular_velocity_y), angular_velocity_z(angular_velocity_z),
+          pose_x(pose_x), pose_y(pose_y), pose_yaw(pose_yaw), pose_valid(pose_valid)
     {
     }
 };
@@ -157,41 +163,41 @@ struct AhrsInfo
  */
 struct ImuData
 {
-    float quaternion_x;
-    float quaternion_y;
-    float quaternion_z;
-    float quaternion_w;
+    float quaternion_x = 0.0f;
+    float quaternion_y = 0.0f;
+    float quaternion_z = 0.0f;
+    float quaternion_w = 0.0f;
 
-    float acceleration_x;
-    float acceleration_y;
-    float acceleration_z;
+    float acceleration_x = 0.0f;
+    float acceleration_y = 0.0f;
+    float acceleration_z = 0.0f;
 
-    float gyro_x;
-    float gyro_y;
-    float gyro_z;
+    float gyro_x = 0.0f;
+    float gyro_y = 0.0f;
+    float gyro_z = 0.0f;
 
-    float euler_x;
-    float euler_y;
-    float euler_z;
+    float euler_x = 0.0f;
+    float euler_y = 0.0f;
+    float euler_z = 0.0f;
 
-    float accelerometer_x;
-    float accelerometer_y;
-    float accelerometer_z;
+    float accelerometer_x = 0.0f;
+    float accelerometer_y = 0.0f;
+    float accelerometer_z = 0.0f;
 
-    float magnetometer_x;
-    float magnetometer_y;
-    float magnetometer_z;
+    float magnetometer_x = 0.0f;
+    float magnetometer_y = 0.0f;
+    float magnetometer_z = 0.0f;
 
-    float gravity_x;
-    float gravity_y;
-    float gravity_z;
+    float gravity_x = 0.0f;
+    float gravity_y = 0.0f;
+    float gravity_z = 0.0f;
 
-    int cal_system;
-    int cal_gyroscope;
-    int cal_accelerometer;
-    int cal_magnetometer;
+    int cal_system = 0;
+    int cal_gyroscope = 0;
+    int cal_accelerometer = 0;
+    int cal_magnetometer = 0;
 
-    int source;
+    int source = 0;
 
     ImuData(float quaternion_x, float quaternion_y, float quaternion_z, float quaternion_w,
             float acceleration_x, float acceleration_y, float acceleration_z, float gyro_x,
@@ -203,11 +209,13 @@ struct ImuData
         : quaternion_x(quaternion_x), quaternion_y(quaternion_y), quaternion_z(quaternion_z),
           quaternion_w(quaternion_w), acceleration_x(acceleration_x),
           acceleration_y(acceleration_y), acceleration_z(acceleration_z), gyro_x(gyro_x),
-          euler_x(euler_x), euler_y(euler_y), euler_z(euler_z), accelerometer_x(accelerometer_x),
-          accelerometer_y(accelerometer_y), accelerometer_z(accelerometer_z),
-          magnetometer_x(magnetometer_x), magnetometer_y(magnetometer_y),
-          magnetometer_z(magnetometer_z), gravity_x(gravity_x), gravity_y(gravity_y),
-          gravity_z(gravity_z), source(source)
+          gyro_y(gyro_y), gyro_z(gyro_z), euler_x(euler_x), euler_y(euler_y), euler_z(euler_z),
+          accelerometer_x(accelerometer_x), accelerometer_y(accelerometer_y),
+          accelerometer_z(accelerometer_z), magnetometer_x(magnetometer_x),
+          magnetometer_y(magnetometer_y), magnetometer_z(magnetometer_z), gravity_x(gravity_x),
+          gravity_y(gravity_y), gravity_z(gravity_z), cal_system(cal_system),
+          cal_gyroscope(cal_gyroscope), cal_accelerometer(cal_accelerometer),
+          cal_magnetometer(cal_magnetometer), source(source)
     {
     }
 };
@@ -274,7 +282,7 @@ struct CameraIrData
                         CameraTransform transform, int rotationType, std::vector<uint8_t> data,
                         int32_t timestamp_sec, uint32_t timestamp_nsec)
         : width(width), height(height), intrinsics(intrinsics), transform(transform),
-          rotationType(rotationType), data(data), timestamp_sec(timestamp_sec),
+          data(data), rotationType(rotationType), timestamp_sec(timestamp_sec),
           timestamp_nsec(timestamp_nsec)
     {
     }

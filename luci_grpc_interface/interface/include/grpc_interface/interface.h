@@ -95,7 +95,8 @@ class Interface : public rclcpp::Node
         std::shared_ptr<Luci::ROS2::DataBuffer<ChairProfile>> chairProfileDataBuff,
         std::shared_ptr<Luci::ROS2::DataBuffer<SpeedSetting>> speedSettingDataBuff,
         std::shared_ptr<Luci::ROS2::DataBuffer<int>> overrideButtonDataBuff,
-        std::shared_ptr<Luci::ROS2::DataBuffer<int>> overrideButtonPressCountDataBuff)
+        std::shared_ptr<Luci::ROS2::DataBuffer<int>> overrideButtonPressCountDataBuff,
+        bool publishOdomTf = false)
         : Node("interface"), luciInterface(luciInterface), cameraDataBuff(cameraDataBuff),
           collisionDataBuff(collisionDataBuff), dropoffDataBuff(dropoffDataBuff),
           radarDataBuff(radarDataBuff), ultrasonicDataBuff(ultrasonicDataBuff),
@@ -110,6 +111,11 @@ class Interface : public rclcpp::Node
           overrideButtonDataBuff(overrideButtonDataBuff),
           overrideButtonPressCountDataBuff(overrideButtonPressCountDataBuff)
     {
+        // Whether to broadcast the odom to base_link transform on /tf. The initial value comes from
+        // the --publish-odom-tf command line switch, and it can be changed while running with
+        // `ros2 param set /interface publish_odom_tf true`.
+        this->declare_parameter<bool>("publish_odom_tf", publishOdomTf);
+
         /// ROS publishers (sends the LUCI gRPC data to ROS on the specified topic)
         this->cameraPublisher =
             this->create_publisher<sensor_msgs::msg::PointCloud2>("luci/camera_points", QUEUE_SIZE);
