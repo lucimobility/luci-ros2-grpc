@@ -1,7 +1,7 @@
 /**
  * @file client.cpp
  *
- * @copyright Copyright 2025 LUCI Mobility, Inc
+ * @copyright Copyright 2026 LUCI Mobility, Inc
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -595,11 +595,20 @@ void ClientGuide::readAhrsData() const
 
     while (reader->Read(&response))
     {
+        // The pose is only usable when luci-sensors sent it with both its position and its
+        // orientation. An unset orientation would read as an all-zero quaternion. The accessors
+        // return zeros for anything unset, so they are safe to call either way.
+        const bool poseValid = response.has_pose() && response.pose().has_position() &&
+                               response.pose().has_orientation();
+        const auto& posePosition = response.pose().position();
+        const auto& poseOrientation = response.pose().orientation();
+
         AhrsInfo ahrsInfo(response.linear_velocity().x(), response.linear_velocity().y(),
                           response.linear_velocity().z(), response.angular_velocity().x(),
                           response.angular_velocity().y(), response.angular_velocity().z(),
-                          response.pose_x(), response.pose_y(), response.pose_yaw(),
-                          response.pose_valid());
+                          posePosition.x(), posePosition.y(), posePosition.z(),
+                          poseOrientation.w(), poseOrientation.x(), poseOrientation.y(),
+                          poseOrientation.z(), poseValid);
 
         this->ahrsDataBuff->push(ahrsInfo);
     }
