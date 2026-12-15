@@ -18,9 +18,23 @@ Example of streaming at 5fps per camera `ros2 run luci_grpc_interface grpc_inter
 
 To also broadcast the `odom` to `base_link` transform on `/tf`, add the `--publish-odom-tf` flag. It is off by default.
 
+All the flags:
+
+|Flag|Meaning|Default|
+|----|-------|-------|
+|`-a`, `--host-address`|Address of the chair. Required|none|
+|`-p`, `--gRPC-port`|Port of the LUCI gRPC server|`50051`|
+|`-f`, `--frame-rate`|IR frame rate per camera, in frames per second. See the Notes below|`0`|
+|`-l`, `--log-level`|`debug`, `info` or `error`. Any other value is treated as `info`|`info`|
+|`--publish-odom-tf`|Broadcast the `odom` to `base_link` transform on `/tf`|off|
+
+The transform can also be turned on and off while the node is running, with the `publish_odom_tf` parameter of the `/interface` node: `ros2 param set /interface publish_odom_tf true`. The flag only sets the starting value.
+
+The node reads its command line with its own parser, so ROS arguments are not accepted. `--ros-args` stops the node with a parse error, and `-p` is the port flag, so `-p publish_odom_tf:=true` is read as the port number, not as a ROS parameter. Use `ros2 param set` instead.
+
 ## Running Modes
 
-There are 4 ROS services set up for the user. They can be used to set and remove two drive modes which are Autonomous Remote and Shared Remote.
+There are 6 ROS services set up for the user. Four of them set and remove two drive modes, which are Autonomous Remote and Shared Remote. The other two disable and enable the radar filter (see the table below).
 
 - Autonomous Remote - This mode allows for a fully autonomous control of the chair by publishing a joystick message on the `/luci/remote_joystick` topic. The physical joystick won't stream any information and can't be used when this mode is activated. This mode can be set or removed by using `ros2 service call /luci/<set/remove>_auto_remote_input std_srvs/srv/Empty`. **Note:** While setting remote joystick, don't forget to set the input source to 1. If the input source is not set right, LUCI will disregard the command.
 - Shared Remote - This mode allows for a shared autonomous control of the chair. This mode will allow the user joystick to still stream on `/luci/joystick_position` topic. This allows for a shared autonomy where the input joystick data can be used for processing and new data to control the chair can be published on the `/luci/remote_joystick` topic. This mode can be set or removed by using `ros2 service call /luci/<set/remove>_shared_remote_input std_srvs/srv/Empty`. **Note:** While setting remote joystick, don't forget to set the input source to 5. If the input source is not set right, LUCI will disregard the command.
@@ -42,17 +56,17 @@ There are 4 ROS services set up for the user. They can be used to set and remove
 |yes|luci/remove_shared_remote_input|service|std_srvs::srv::Empty|Removes the shared remote joystick input source and set it to default|
 |yes|luci/disable_radar_filter|service|std_srvs::srv::Empty|Disable the radar filters for more points being streamed|
 |yes|luci/enable_radar_filter|service|std_srvs::srv::Empty|Enable the radar filters to match luci streams|
-|yes|luci/remote_joystick|subscription|luci_messages::msg::LuciJoystick|Remote joystick values used to drive the chair (front_back:xxx, left_right: xxx, joystick_zone: y, input_source: z). xxx range: [-100, 100], y range: [1, 8], input_source: [0, 5]. **Note:** Publishing to this topic should be faster than 10Hz, or else chair will engage and disengage brakes constantly|
-|yes|luci/joystick_position|publisher|luci_messages::msg::LuciJoystick|Joystick values of the chair (front_back:xxx, left_right: xxx, joystick_zone: y, input_source: z). xxx range: [-100, 100], y range: [1, 8], input_source: [0, 5]|
-|partially|luci/odom|publisher|nav_msgs::msg::Odometry|Pose, speed and turn rate in ROS axes. Pose (`pose.pose`) is relative to the odom frame (`odom`, child `base_link`) and starts at zero when luci-sensors starts. Not published until the pose is valid. The same pose can also be broadcast as the `odom` to `base_link` transform on `/tf`. This is off by default. Turn it on by starting the node with `--publish-odom-tf`, or while running with `ros2 param set /interface publish_odom_tf true`. `/luci/odom` and `/encoder/odom` both use the `odom` frame, but each starts at zero when its own source starts, so they do not share an origin. `linear` is speed, `angular.z` is turn rate. `angular.x` and `angular.y` are raw gyro values, not converted to ROS axes. Covariance not provided. **Changed in 3.1.0:** pose added, and forward speed is `linear.x` (was `linear.y`)|
-|yes|luci/imu|publisher|luci_messages::msg::LuciImu|Raw IMU data from the LUCI system|
+|yes|luci/remote_joystick|subscription|luci_messages::msg::LuciJoystick|Remote joystick values used to drive the chair (forward_back:xxx, left_right: xxx, joystick_zone: y, input_source: z). xxx range: [-100, 100], y range: [0, 8], input_source: [0, 5]. **Note:** Publishing to this topic should be faster than 10Hz, or else chair will engage and disengage brakes constantly|
+|yes|luci/joystick_position|publisher|luci_messages::msg::LuciJoystick|Joystick values of the chair (forward_back:xxx, left_right: xxx, joystick_zone: y, input_source: z). xxx range: [-100, 100], y range: [0, 8], input_source: [0, 5]|
+|partially|luci/odom|publisher|nav_msgs::msg::Odometry|Pose, speed and turn rate in ROS axes (x forward, y left, z up). Pose (`pose.pose`) is relative to the odom frame (`odom`, child `base_link`) and starts at zero when luci-sensors starts. Position is in metres, and the orientation is a unit quaternion (a left turn is counter-clockwise, so positive about z). `linear.x` is forward speed in m/s. `linear.y` is leftward speed and is always 0, because LUCI reports only forward speed. `angular.z` is turn rate in rad/s. `angular.x` and `angular.y` are raw gyro values, not converted to ROS axes. Covariance not provided. Not published while LUCI sends no pose: before the first IMU heading arrives, and while encoder data is missing. A chair without wheel encoders never publishes `/luci/odom`. While nothing is published, speed, turn rate and the transform are withheld too, and the node logs `AHRS pose is not valid, not publishing /luci/odom` every 5 seconds. The same pose can also be broadcast as the `odom` to `base_link` transform on `/tf`. This is off by default. Turn it on by starting the node with `--publish-odom-tf`, or while running with `ros2 param set /interface publish_odom_tf true`. `/luci/odom` and `/encoder/odom` (from the `encoder-to-odom-node` package) both use the `odom` frame, but each starts at zero when its own source starts, so they do not share an origin. **Changed in 3.1.0:** pose added; the header frame is `odom` (was `base_link`); forward speed is `linear.x` (was `linear.y`) and `linear.y` is now leftward speed; no longer published while the pose is invalid (earlier versions always published)|
+|yes|luci/imu|publisher|luci_messages::msg::LuciImu|Raw IMU data from the LUCI system (MPU source only). The header frame is `base_link`, but the values are passed on as LUCI sends them and are not converted to ROS axes. `cal_system`, `cal_gyroscope`, `cal_accelerometer` and `cal_magnetometer` are the sensor calibration status: 0 not calibrated, 1 in progress, 2 usable, 3 complete. **Changed in 3.1.0:** `gyro_y`, `gyro_z` and the four `cal_*` fields now carry the values LUCI sends. Earlier versions left them unset, so they held arbitrary values|
 |yes|luci/ultrasonic_points|publisher|sensor_msgs::msg::PointCloud2|Ultrasonic pointcloud|
 |yes|luci/radar_points|publisher|sensor_msgs::msg::PointCloud2|Radar pointcloud|
 |yes|luci/camera_points|publisher|sensor_msgs::msg::PointCloud2|Fused and Decimated pointcloud from all the LUCI cameras|
 |yes|luci/collision_points|publisher|sensor_msgs::msg::PointCloud2|Collision points extracted from camera points|
 |yes|luci/dropoff_points|publisher|sensor_msgs::msg::PointCloud2|Dropoff points extracted from camera points|
-|yes|luci/scaling|publisher|luci_messages::msg::LuciScaling|Scaling percentage of each zone LUCI sees. [0, 1] output for each zone (percentage scaling)|
-|yes|luci/joystick_scaling|publisher|luci_messages::msg::LuciJoystick|Scaled final Joystick values of the chair including the scaling applied|
+|yes|luci/scaling|publisher|luci_messages::msg::LuciZoneScaling|Scaling percentage of each zone LUCI sees. [0, 1] output for each zone (percentage scaling)|
+|yes|luci/joystick_scaling|publisher|luci_messages::msg::LuciJoystickScaling|Scaled final Joystick values of the chair including the scaling applied|
 |yes|luci/encoders|publisher|luci_messages::msg::LuciEncoders|Raw Encoder data from the LUCI system|
 |yes|luci/chair_profile|publisher|std_msgs::msg::Int32|Streams wheelchair drive profile. Only streams when new data is available|
 |yes|luci/speed_setting|publisher|std_msgs::msg::Int32|Streams wheelchair drive speed. Only streams when new data is available|
