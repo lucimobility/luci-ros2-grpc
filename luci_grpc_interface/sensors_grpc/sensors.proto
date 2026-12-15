@@ -1,4 +1,4 @@
-// Copyright 2025 LUCI Mobility, Inc
+// Copyright 2026 LUCI Mobility, Inc
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -252,6 +252,14 @@ message Vec4 {
   float z = 4;
 }
 
+// Chair pose relative to where luci-sensors started.
+message ChairPose {
+  // Meters: x right, y forward, z up (currently always 0).
+  Vec3 position = 1;
+  // Unit quaternion (w, x, y, z) of the chair's rotation since the start.
+  Vec4 orientation = 2;
+}
+
 message AhrsData {
   Vec3 linear_velocity = 1;
   Vec3 linear_acceleration = 2;
@@ -259,14 +267,11 @@ message AhrsData {
   Vec3 angular_acceleration = 4;
   Vec3 orientation = 5;
   google.protobuf.Timestamp timestamp = 6;
-  // Pose in the LUCI start frame: x to the right, y forward, in metres.
-  // Zero when luci-sensors starts.
-  float pose_x = 7;
-  float pose_y = 8;
-  // Yaw in radians, counter-clockwise positive, relative to the start heading.
-  float pose_yaw = 9;
-  // False while the pose is not available (waiting for IMU heading or encoder data).
-  bool pose_valid = 10;
+
+  // Unset before the first IMU heading arrives and while encoder data is
+  // missing. Separate from `orientation` above, which is the IMU's Euler
+  // angles in degrees.
+  ChairPose pose = 7;
 }
 
 message IrIntrinsics {

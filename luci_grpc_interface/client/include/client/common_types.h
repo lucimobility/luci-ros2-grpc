@@ -3,7 +3,7 @@
  *
  * @brief Struct definitions of LUCI standard data types
  *
- * @copyright Copyright 2025 LUCI Mobility, Inc
+ * @copyright Copyright 2026 LUCI Mobility, Inc
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -141,18 +141,31 @@ struct AhrsInfo
     float angular_velocity_x;
     float angular_velocity_y;
     float angular_velocity_z;
-    float pose_x;
-    float pose_y;
-    float pose_yaw;
+    /// Position (m) in the LUCI start frame: x right, y forward, z up.
+    float pose_position_x;
+    float pose_position_y;
+    float pose_position_z;
+    /// Rotation since the start as a unit quaternion, in the LUCI start frame.
+    float pose_orientation_w;
+    float pose_orientation_x;
+    float pose_orientation_y;
+    float pose_orientation_z;
+    /// False while luci-sensors sends no pose, or one missing its position or orientation. The
+    /// pose fields above are not meaningful then.
     bool pose_valid;
 
     inline AhrsInfo(float linear_velocity_x, float linear_velocity_y, float linear_velocity_z,
                     float angular_velocity_x, float angular_velocity_y, float angular_velocity_z,
-                    float pose_x, float pose_y, float pose_yaw, bool pose_valid)
+                    float pose_position_x, float pose_position_y, float pose_position_z,
+                    float pose_orientation_w, float pose_orientation_x, float pose_orientation_y,
+                    float pose_orientation_z, bool pose_valid)
         : linear_velocity_x(linear_velocity_x), linear_velocity_y(linear_velocity_y),
           linear_velocity_z(linear_velocity_z), angular_velocity_x(angular_velocity_x),
           angular_velocity_y(angular_velocity_y), angular_velocity_z(angular_velocity_z),
-          pose_x(pose_x), pose_y(pose_y), pose_yaw(pose_yaw), pose_valid(pose_valid)
+          pose_position_x(pose_position_x), pose_position_y(pose_position_y),
+          pose_position_z(pose_position_z), pose_orientation_w(pose_orientation_w),
+          pose_orientation_x(pose_orientation_x), pose_orientation_y(pose_orientation_y),
+          pose_orientation_z(pose_orientation_z), pose_valid(pose_valid)
     {
     }
 };

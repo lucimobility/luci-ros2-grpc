@@ -3,7 +3,7 @@
  *
  * @brief Main interface node to connect ROS2 and gRPC
  *
- * @copyright Copyright 2025 LUCI Mobility, Inc
+ * @copyright Copyright 2026 LUCI Mobility, Inc
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,8 +19,6 @@
  */
 
 #include "grpc_interface/interface.h"
-
-#include <cmath>
 
 void Interface::processCameraData()
 {
@@ -197,15 +195,18 @@ void Interface::processAhrsData()
         rosOdomMsg.header = odomHeader;
         // Child frame
         rosOdomMsg.child_frame_id = "base_link";
-        // Pose, converted from the LUCI start frame (x right, y forward) to ROS axes
-        rosOdomMsg.pose.pose.position.x = ahrsData.pose_y;
-        rosOdomMsg.pose.pose.position.y = -ahrsData.pose_x;
-        rosOdomMsg.pose.pose.position.z = 0.0;
-        // Yaw is counter-clockwise positive in both frames
-        rosOdomMsg.pose.pose.orientation.x = 0.0;
-        rosOdomMsg.pose.pose.orientation.y = 0.0;
-        rosOdomMsg.pose.pose.orientation.z = std::sin(ahrsData.pose_yaw / 2.0);
-        rosOdomMsg.pose.pose.orientation.w = std::cos(ahrsData.pose_yaw / 2.0);
+        // Pose, converted from the LUCI start frame (x right, y forward, z up) to ROS axes
+        // (REP-103: x forward, y left, z up)
+        rosOdomMsg.pose.pose.position.x = ahrsData.pose_position_y;
+        rosOdomMsg.pose.pose.position.y = -ahrsData.pose_position_x;
+        rosOdomMsg.pose.pose.position.z = ahrsData.pose_position_z;
+        // The quaternion's vector part changes axes the same way as the position. The two frames
+        // differ by a fixed 90 degree turn about z, so a turn on the floor keeps its angle and its
+        // counter-clockwise sign.
+        rosOdomMsg.pose.pose.orientation.x = ahrsData.pose_orientation_y;
+        rosOdomMsg.pose.pose.orientation.y = -ahrsData.pose_orientation_x;
+        rosOdomMsg.pose.pose.orientation.z = ahrsData.pose_orientation_z;
+        rosOdomMsg.pose.pose.orientation.w = ahrsData.pose_orientation_w;
         // Twist with Covariance
         geometry_msgs::msg::TwistWithCovariance odomTwistCovariance;
         geometry_msgs::msg::Twist odomTwist;
