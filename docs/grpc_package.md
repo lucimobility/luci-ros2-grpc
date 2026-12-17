@@ -8,6 +8,10 @@ This package points at a LUCI gRPC server and operates on a multi-threaded appro
 
 You are likely to always use this node if using the LUCI SDK.
 
+## Requirements
+
+Only the chair pose on `/luci/odom` needs LuciCore 3.2.1 or newer. Earlier LuciCore versions do not send the pose, so `/luci/odom` is never published with them. Everything else in this package works with the LuciCore versions listed for it in the interdependency chart. See the interdependency chart in the [SDK README](https://github.com/lucimobility/luci-ros2-sdk/blob/main/README.md#luci-core-software-and-sdk-interdependency-chart) for compatible versions of the other packages.
+
 ## Use
 
 To run a basic interface with no IR frames, you need to run `ros2 run luci_grpc_interface grpc_interface_node -a <chairs-ip-address>`
@@ -58,8 +62,8 @@ There are 6 ROS services set up for the user. Four of them set and remove two dr
 |yes|luci/enable_radar_filter|service|std_srvs::srv::Empty|Enable the radar filters to match luci streams|
 |yes|luci/remote_joystick|subscription|luci_messages::msg::LuciJoystick|Remote joystick values used to drive the chair (forward_back:xxx, left_right: xxx, joystick_zone: y, input_source: z). xxx range: [-100, 100], y range: [0, 8], input_source: [0, 5]. **Note:** Publishing to this topic should be faster than 10Hz, or else chair will engage and disengage brakes constantly|
 |yes|luci/joystick_position|publisher|luci_messages::msg::LuciJoystick|Joystick values of the chair (forward_back:xxx, left_right: xxx, joystick_zone: y, input_source: z). xxx range: [-100, 100], y range: [0, 8], input_source: [0, 5]|
-|partially|luci/odom|publisher|nav_msgs::msg::Odometry|Pose, speed and turn rate in ROS axes (x forward, y left, z up). Pose (`pose.pose`) is relative to the odom frame (`odom`, child `base_link`) and starts at zero when luci-sensors starts. Position is in metres, and the orientation is a unit quaternion (a left turn is counter-clockwise, so positive about z). `linear.x` is forward speed in m/s. `linear.y` is leftward speed and is always 0, because LUCI reports only forward speed. `angular.z` is turn rate in rad/s. `angular.x` and `angular.y` are raw gyro values, not converted to ROS axes. Covariance not provided. Not published while LUCI sends no pose: before the first IMU heading arrives, and while encoder data is missing. A chair without wheel encoders never publishes `/luci/odom`. While nothing is published, speed, turn rate and the transform are withheld too, and the node logs `AHRS pose is not valid, not publishing /luci/odom` every 5 seconds. The same pose can also be broadcast as the `odom` to `base_link` transform on `/tf`. This is off by default. Turn it on by starting the node with `--publish-odom-tf`, or while running with `ros2 param set /interface publish_odom_tf true`. `/luci/odom` and `/encoder/odom` (from the `encoder-to-odom-node` package) both use the `odom` frame, but each starts at zero when its own source starts, so they do not share an origin. **Changed in 3.1.0:** pose added; the header frame is `odom` (was `base_link`); forward speed is `linear.x` (was `linear.y`) and `linear.y` is now leftward speed; no longer published while the pose is invalid (earlier versions always published)|
-|yes|luci/imu|publisher|luci_messages::msg::LuciImu|Raw IMU data from the LUCI system (MPU source only). The header frame is `base_link`, but the values are passed on as LUCI sends them and are not converted to ROS axes. `cal_system`, `cal_gyroscope`, `cal_accelerometer` and `cal_magnetometer` are the sensor calibration status: 0 not calibrated, 1 in progress, 2 usable, 3 complete. **Changed in 3.1.0:** `gyro_y`, `gyro_z` and the four `cal_*` fields now carry the values LUCI sends. Earlier versions left them unset, so they held arbitrary values|
+|partially|luci/odom|publisher|nav_msgs::msg::Odometry|Pose, speed and turn rate in ROS axes (x forward, y left, z up). Only published while LUCI sends a pose. See [luci/odom details](#luciodom-details)|
+|yes|luci/imu|publisher|luci_messages::msg::LuciImu|Raw IMU data from the LUCI system (MPU source only), not converted to ROS axes. See [luci/imu details](#luciimu-details)|
 |yes|luci/ultrasonic_points|publisher|sensor_msgs::msg::PointCloud2|Ultrasonic pointcloud|
 |yes|luci/radar_points|publisher|sensor_msgs::msg::PointCloud2|Radar pointcloud|
 |yes|luci/camera_points|publisher|sensor_msgs::msg::PointCloud2|Fused and Decimated pointcloud from all the LUCI cameras|
@@ -86,6 +90,25 @@ There are 6 ROS services set up for the user. Four of them set and remove two dr
 |yes|luci/left_camera_info|publisher|luci_messages::msg::LuciCameraInfo|Left camera's IR frame meta data|
 |yes|luci/right_camera_info|publisher|luci_messages::msg::LuciCameraInfo|Right camera's IR frame meta data|
 |yes|luci/rear_camera_info|publisher|luci_messages::msg::LuciCameraInfo|Rear camera's IR frame meta data|
+
+### luci/odom details
+
+- **Pose:** `pose.pose` is relative to the odom frame (`odom`, child `base_link`) and starts at zero when luci-sensors starts. Position is in metres. The orientation is a unit quaternion (a left turn is counter-clockwise, so positive about z).
+- **Twist:** `linear.x` is forward speed in m/s. `linear.y` is leftward speed and is always 0, because LUCI reports only forward speed. `angular.z` is turn rate in rad/s. `angular.x` and `angular.y` are raw gyro values, not converted to ROS axes. Covariance is not provided.
+- **When it is not published:** while LUCI sends no pose, which is before the first IMU heading arrives and while encoder data is missing. A chair without wheel encoders never publishes `/luci/odom`. While nothing is published, speed, turn rate and the transform are withheld too, and the node logs `AHRS pose is not valid, not publishing /luci/odom` every 5 seconds.
+- **Transform:** the same pose can also be broadcast as the `odom` to `base_link` transform on `/tf`. This is off by default. Turn it on by starting the node with `--publish-odom-tf`, or while running with `ros2 param set /interface publish_odom_tf true`.
+- **Relation to `/encoder/odom`:** `/luci/odom` and `/encoder/odom` (from the `encoder-to-odom-node` package) both use the `odom` frame, but each starts at zero when its own source starts, so they do not share an origin.
+- **Changed in 3.0.0:**
+  - Pose added (needs LuciCore 3.2.1 or newer, which sends the pose).
+  - The header frame is `odom` (was `base_link`).
+  - Forward speed is `linear.x` (was `linear.y`), and `linear.y` is now leftward speed.
+  - No longer published while the pose is invalid (earlier versions always published).
+
+### luci/imu details
+
+- The header frame is `base_link`, but the values are passed on as LUCI sends them and are not converted to ROS axes.
+- `cal_system`, `cal_gyroscope`, `cal_accelerometer` and `cal_magnetometer` are the sensor calibration status: 0 not calibrated, 1 in progress, 2 usable, 3 complete.
+- **Changed in 3.0.0:** `gyro_y`, `gyro_z` and the four `cal_*` fields now carry the values LUCI sends. Earlier versions left them unset, so they held arbitrary values.
 
 ### Removed Implementations
 
