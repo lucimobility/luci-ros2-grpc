@@ -1,10 +1,10 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>luci_grpc_interface</name>
-  <version>2.0.4</version>
+  <version>3.0.0</version>
   <description>The grpc_interface package</description>
 
-  <maintainer email="shail@luci.com">shail</maintainer>
+  <maintainer email="rupak@luci.com">Rupak Dasgupta</maintainer>
 
   <license>Apache License 2.0</license>
 
