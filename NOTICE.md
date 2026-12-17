@@ -1,13 +1,18 @@
-LUCI Messages
+LUCI gRPC Interface
 Copyright 2025 LUCI Mobility, Inc.
 
-This project uses code from the following third-party projects, listed here
-with the full text of their respective licenses.
+This product is licensed under the Apache License, Version 2.0 (see `LICENSE.txt`).
 
-- [ROS2](https://docs.ros.org/) 
-- [Protobuf](https://github.com/protocolbuffers/protobuf/blob/main/LICENSE)
-- [gRPC](https://github.com/grpc/grpc/blob/master/LICENSE)
-- [PCL](https://github.com/PointCloudLibrary/pcl/blob/master/LICENSE.txt)
-- [tclap](https://github.com/mirror/tclap)
-- [OpenCV](https://github.com/opencv/opencv)
+## Third-party code included in this repository
 
+- [TCLAP](https://github.com/mirror/tclap) (Templatized C++ Command Line Parser),
+  in `luci_grpc_interface/third_party/tclap`.
+  Copyright (c) 2003 Michael E. Smoot, (c) 2004 Daniel Aarno, (c) 2017 Google Inc.
+  MIT License; the full text is in `luci_grpc_interface/third_party/tclap/COPYING`.
+
+## Third-party dependencies (not included; installed separately)
+
+- [ROS 2](https://docs.ros.org/) - Apache License 2.0
+- [Protobuf](https://github.com/protocolbuffers/protobuf/blob/main/LICENSE) - BSD 3-Clause License
+- [gRPC](https://github.com/grpc/grpc/blob/master/LICENSE) - Apache License 2.0
+- [PCL](https://github.com/PointCloudLibrary/pcl/blob/master/LICENSE.txt) - BSD 3-Clause License
