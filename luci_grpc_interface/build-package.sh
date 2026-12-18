@@ -20,6 +20,17 @@ source /opt/ros/humble/setup.bash
 
 # Setup .deb file rules
 rosdep init
+
+# luci_messages is not in the public ROS index, so tell rosdep which apt package provides it. Without
+# this bloom cannot resolve the dependency and no debian/ folder is generated. The workflow builds
+# and sources luci_messages for compiling, this only fills in the .deb's Depends line.
+cat > /etc/ros/rosdep/luci.yaml <<'EOF'
+luci_messages:
+  ubuntu:
+    jammy: [ros-humble-luci-messages]
+EOF
+echo "yaml file:///etc/ros/rosdep/luci.yaml" > /etc/ros/rosdep/sources.list.d/30-luci.list
+
 rosdep update
 bloom-generate rosdebian
 
